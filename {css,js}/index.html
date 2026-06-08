@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ERP Simulado — B2Brouter France</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ TOPBAR ═══════════════════════════════════════════════ -->
+  <div class="topbar">
+    <div class="logo">ERP<span>.sim</span></div>
+    <div class="env-pill">STAGING</div>
+    <span class="api-status" id="api-status">cargando...</span>
+  </div>
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Pasos</div>
+
+      <!-- Paso 1 — ya lo tienes, está en config.js -->
+      <div class="nav-item" id="nav-account">
+        <span class="nav-icon">🏢</span> Mi empresa
+        <span class="step-num step-done" id="badge-account">✓</span>
+      </div>
+
+      <!-- Paso 2 — activar DGFiP -->
+      <div class="nav-item" id="nav-dgfip" onclick="showView('dgfip')">
+        <span class="nav-icon">🇫🇷</span> DGFiP
+        <span class="step-num" id="badge-dgfip">2</span>
+      </div>
+
+      <!-- Paso 3 — crear contacto (primer paso activo) -->
+      <div class="nav-item active" id="nav-contact" onclick="showView('contact')">
+        <span class="nav-icon">👤</span> Contacto
+        <span class="step-num" id="badge-contact">3</span>
+      </div>
+
+      <!-- Paso 4 — emitir factura -->
+      <div class="nav-item" id="nav-invoice" onclick="showView('invoice')">
+        <span class="nav-icon">📄</span> Factura
+        <span class="step-num" id="badge-invoice">4</span>
+      </div>
+
+      <!-- Paso 5 — ver estados Flux 6 -->
+      <div class="nav-item" id="nav-lifecycle" onclick="showView('lifecycle')">
+        <span class="nav-icon">🔄</span> Flux 6
+        <span class="step-num" id="badge-lifecycle">5</span>
+      </div>
+    </div>
+
+    <!-- Estado del objeto APP en memoria -->
+    <div class="app-state" id="app-state">
+      <div>accountId <span class="val" id="st-account">—</span></div>
+      <div>dgfip <span id="st-dgfip" class="err">❌</span></div>
+      <div>contacts <span class="val" id="st-contacts">0</span></div>
+      <div>invoices <span class="val" id="st-invoices">0</span></div>
+    </div>
+  </div>
+
+  <!-- ══ PANEL CENTRAL ════════════════════════════════════════ -->
+  <div class="main">
+
+    <!-- ── VIEW: DGFiP ─────────────────────────────────── -->
+    <!-- dgfip.js lo rellenará cuando lo creemos juntos    -->
+    <div class="view" id="view-dgfip">
+      <div class="section-title">Paso 2 — Activar DGFiP</div>
+      <div class="section-sub">POST /accounts/{id}/tax_report_settings · lo haremos en dgfip.js</div>
+      <div class="info tip">
+        Aquí construiremos juntos la llamada que registra tu empresa
+        en el Annuaire del PPF (Flux 13) y activa Peppol.
+        El formulario aparecerá cuando creemos <strong>dgfip.js</strong>.
+      </div>
+    </div>
+
+    <!-- ── VIEW: Contacto ──────────────────────────────── -->
+    <!-- contacts.js lo rellenará                          -->
+    <div class="view active" id="view-contact">
+      <div class="section-title">Paso 3 — Crear contacto</div>
+      <div class="section-sub">POST /accounts/{id}/contacts · lo haremos en contacts.js</div>
+
+      <div class="info tip">
+        <strong>¿Qué flux activa esto?</strong><br>
+        Si el contacto es <strong>country: "fr"</strong> → Flux 1 (factura B2B doméstica).<br>
+        Si es cualquier otro país → Flux 10.1 (cross-border, e-reporting).
+      </div>
+
+      <div class="card">
+        <div class="card-label">Datos del destinatario</div>
+        <div class="form-grid">
+          <div class="fg">
+            <label>Nombre <span class="req">*</span></label>
+            <input type="text" id="ct-name" placeholder="Client Test SARL">
+          </div>
+          <div class="fg">
+            <label>País <span class="req">*</span></label>
+            <select id="ct-country">
+              <option value="fr">🇫🇷 Francia → Flux 1</option>
+              <option value="de">🇩🇪 Alemania → Flux 10.1</option>
+              <option value="es">🇪🇸 España → Flux 10.1</option>
+              <option value="be">🇧🇪 Bélgica → Flux 10.1</option>
+              <option value="gb">🇬🇧 Reino Unido → Flux 10.1</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>cin_scheme <span class="req">*</span></label>
+            <select id="ct-cin-scheme">
+              <option value="0009">0009 — SIRET (FR, 14 dígitos)</option>
+              <option value="0002">0002 — SIREN (FR, 9 dígitos)</option>
+              <option value="0208">0208 — KBO/BCE (Bélgica)</option>
+              <option value="0190">0190 — Leitweg-ID (Alemania)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>SIRET / ID empresa <span class="req">*</span></label>
+            <input type="text" id="ct-cin" placeholder="98765432100011">
+          </div>
+          <div class="fg">
+            <label>tin_value — NIF <span class="req">*</span></label>
+            <input type="text" id="ct-tin" placeholder="FR05987654321">
+          </div>
+          <div class="fg">
+            <label>Transport</label>
+            <select id="ct-transport">
+              <option value="peppol">peppol ✓ recomendado FR</option>
+              <option value="email">email</option>
+            </select>
+          </div>
+          <div class="fg full">
+            <label>document_type_code</label>
+            <select id="ct-doctype">
+              <option value="xml.ubl.invoice.frcius.v1">UBL CIUS-FR ✓</option>
+              <option value="xml.cii.cross_industry_invoice.frcius.v1">CII CIUS-FR</option>
+              <option value="pdf.a.invoice.with.xml.cii.cross_industry_invoice.facturx.fr.all_profiles.v1">Factur-X</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="lookupAnnuaire()">
+            🔍 Verificar Annuaire
+          </button>
+          <button class="btn btn-primary" onclick="createContact()">
+            POST /contacts →
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de contactos creados en esta sesión -->
+      <div class="card">
+        <div class="card-label">Contactos en APP.contacts[]</div>
+        <div id="contact-list">
+          <div style="color:var(--text3);font-size:12px;">
+            Vacío — cuando crees contactos aparecerán aquí.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VIEW: Factura ───────────────────────────────── -->
+    <div class="view" id="view-invoice">
+      <div class="section-title">Paso 4 — Emitir factura JSON</div>
+      <div class="section-sub">POST /accounts/{id}/invoices · invoices.js</div>
+      <div class="info tip">
+        Pega el JSON completo de la factura y pulsa enviar.<br>
+        <strong>contact_id</strong> debe ser un ID real de APP.contacts[] — lo ves en el sidebar.
+      </div>
+      <div class="info warn">
+        3 campos obligatorios FR o HTTP 422:<br>
+        <strong>remittance_information</strong> · <strong>payment_method_text</strong> · <strong>payment_terms</strong>
+      </div>
+      <div class="card">
+        <div class="card-label">JSON payload — pégalo aquí</div>
+        <textarea id="inv-json" style="width:100%;height:340px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:12px;outline:none;resize:vertical;line-height:1.6;" placeholder='{
+  "send_after_import": true,
+  "invoice": {
+    "type": "IssuedInvoice",
+    "contact_id": 1313572819,
+    ...
+  }
+}'></textarea>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="loadExampleInvoice()">Cargar ejemplo</button>
+          <button class="btn btn-primary" onclick="sendInvoice()">POST /invoices →</button>
+        </div>
+      </div>
+    </div>
+      <div class="section-sub">POST /accounts/{id}/invoices · invoices.js</div>
+      <div class="info tip">Contacto activo: <strong id="inv-contact-display">—</strong></div>
+      <div class="card">
+        <div class="card-label">Cabecera</div>
+        <div class="form-grid">
+          <div class="fg"><label>Número <span class="req">*</span></label><input type="text" id="inv-number" placeholder="FA-2026-0001" maxlength="20"></div>
+          <div class="fg"><label>Fecha <span class="req">*</span></label><input type="date" id="inv-date"></div>
+          <div class="fg"><label>Vencimiento <span class="req">*</span></label><input type="date" id="inv-due-date"></div>
+          <div class="fg"><label>Descripción</label><input type="text" id="inv-desc" value="Consulting services"></div>
+          <div class="fg"><label>Cantidad</label><input type="number" id="inv-qty" value="1"></div>
+          <div class="fg"><label>Precio (€)</label><input type="number" id="inv-price" value="100" step="0.01"></div>
+          <div class="fg full"><label>remittance_information PMD <span class="req">*</span></label><input type="text" id="inv-remittance" placeholder="FA-2026-0001 — Tu empresa SAS, RCS Paris 123456789"></div>
+          <div class="fg full"><label>payment_method_text PMT <span class="req">*</span></label><input type="text" id="inv-pmt" placeholder="Virement bancaire, IBAN FR00 0000 0000 0000 0000 0000 000"></div>
+          <div class="fg full"><label>payment_terms AAB <span class="req">*</span></label><input type="text" id="inv-terms" placeholder="Net 30 jours. Pénalité de retard : 12% annuel."></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="sendInvoice()">POST /invoices →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VIEW: Flux 6 ────────────────────────────────── -->
+    <div class="view" id="view-lifecycle">
+      <div class="section-title">Flux 6 — Ciclo de vida</div>
+      <div class="section-sub">GET /invoices/{id} · GET /tax_reports/{id} · lifecycle.js</div>
+      <div class="info tip">
+        Aquí veremos los estados de las facturas y tax reports.<br>
+        Los construimos después de enviar la primera factura real.
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- ══ PANEL DERECHO: REQUEST / RESPONSE ════════════════════ -->
+  <div class="rr-panel">
+    <div class="rr-header">
+      <span>📡 Request / Response</span>
+      <button class="rr-clear" onclick="clearRR()">limpiar</button>
+    </div>
+    <div class="rr-body" id="rr-body">
+      <div style="color:var(--text3);font-size:11px;font-family:var(--mono);padding:8px;line-height:1.8;">
+        Aquí verás cada llamada que hagas:<br>
+        — el JSON exacto que se envía<br>
+        — el status code que responde<br>
+        — el JSON completo que recibes<br><br>
+        Sin abrir DevTools ni el terminal.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Scripts — el orden importa:
+     1. config.js  → define APP e isReady()
+     2. api.js     → usa isReady()
+     3. contacts.js→ usa apiFetch()
+     4. app.js     → usa todo lo anterior, siempre el último
+-->
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/contacts.js"></script>
+<script src="js/invoices.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
